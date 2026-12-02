@@ -746,7 +746,7 @@ async function startSteamAchWatch() {
   const timers = new Map();
   try {
     fs.watch(statsDir, (_ev, file) => {
-      const m = /^UserGameStats_d+_(d+).bin$/.exec(String(file || ''));
+      const m = /^UserGameStats_\d+_(\d+)\.bin$/.exec(String(file || ''));
       if (!m || !achNotifyOn()) return;
       const appid = Number(m[1]);
       clearTimeout(timers.get(appid));
