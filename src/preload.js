@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('lumen', {
   onLibraryChanged: (cb) => ipcRenderer.on('library:changed', () => cb()),
   onAchievementsChanged: (cb) => ipcRenderer.on('achievements:changed', () => cb()),
   testAchNotify: () => ipcRenderer.invoke('achnotify:test'),
+  achStyles: () => ipcRenderer.invoke('achnotify:styles'),
+  onAchSound: (cb) => ipcRenderer.on('ach:sound', (_e, style) => cb(style)),
   steamAccounts: () => ipcRenderer.invoke('steam:accounts'),
   openStore: (store, mode) => ipcRenderer.invoke('store:open', store, mode),
   pcUninstall: (id) => ipcRenderer.invoke('pc:uninstall', id),

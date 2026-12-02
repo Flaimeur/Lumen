@@ -1908,3 +1908,7 @@ body[data-cxt="ps5"].wp-fixed .bg-layer.on, body[data-cxt="xbox"].wp-fixed .bg-l
 .cx-switch .cx-round:first-child { background: #e60012; color: #fff; }
 body[data-cxt="switch"].cx-chrome #bottombar { border-top: 1px solid rgba(255, 255, 255, 0.14); margin: 0 3vw; padding-top: 12px; opacity: 1; }
 .cx-switch > .cx-rounds { margin-top: 5.5vh; }
+
+/* ---------- Pendant un jeu : Lumen en pause derrière le jeu ---------- */
+body.in-game *, body.in-game *::before, body.in-game *::after { animation-play-state: paused !important; }
+body.in-game video { visibility: hidden; }
