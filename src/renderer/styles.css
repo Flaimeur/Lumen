@@ -1896,3 +1896,15 @@ body[data-cxt="ps5"].wp-fixed .bg-layer.on, body[data-cxt="xbox"].wp-fixed .bg-l
 .cx-switch > .cx-rounds { margin-bottom: auto; margin-top: 3vh; padding-bottom: 6vh; }
 .cx-switch .row:has(.focused) .tile:not(.focused) { filter: none; }
 .cx-switch .cx-row { padding-top: 8px; padding-bottom: 14px; }
+
+/* ---- Switch (d'après le menu HOME) : rangée en haut, ~5 jeux visibles, sélection = cadre sans agrandir,
+        raccourcis dans une barre arrondie juste dessous, ligne fine au-dessus des aides ---- */
+.cx-switch { --tile: clamp(200px, 19.5vw, 430px); }
+.cx-switch > .cx-info { margin-top: 5vh; margin-bottom: 6px; }
+.cx-switch > .cx-rounds { margin: 2.5vh auto auto; padding: 10px 22px; gap: clamp(14px, 1.6vw, 26px); border-radius: 999px; background: rgba(255, 255, 255, 0.06); width: max-content; }
+.cx-switch .cx-row { gap: 10px; padding-top: 6px; padding-bottom: 10px; }
+.cx-switch .cx-row .tile.focused { scale: 1; }
+.cx-switch .cx-round { width: 52px; height: 52px; }
+.cx-switch .cx-round:first-child { background: #e60012; color: #fff; }
+body[data-cxt="switch"].cx-chrome #bottombar { border-top: 1px solid rgba(255, 255, 255, 0.14); margin: 0 3vw; padding-top: 12px; opacity: 1; }
+.cx-switch > .cx-rounds { margin-top: 5.5vh; }
