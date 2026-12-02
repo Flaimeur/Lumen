@@ -24,7 +24,10 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // La fenêtre reste « visible » pendant qu'un jeu tourne pour pouvoir lire la manette (raccourci de sortie).
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+// Mémoire : l'audio de Chromium tourne dans le processus principal au lieu d'un processus à part (environ 30 Mo de moins).
+// « --processus-separes » revient au fonctionnement standard de Chromium.
+const LOW_MEM = !process.argv.includes('--processus-separes');
+app.commandLine.appendSwitch('disable-features', ['CalculateNativeWinOcclusion', ...(LOW_MEM ? ['AudioServiceOutOfProcess'] : [])].join(','));
 
 const MEDIA_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.mkv', '.mp3', '.ogg', '.opus', '.wav', '.m4a', '.flac']);
 // Mac : Ctrl (et pas Cmd) pour ne pas prendre Cmd+Maj+Q, qui ferme la session macOS.
@@ -733,7 +736,40 @@ ipcMain.handle('achievements:game', async (_e, gamePath) => {
 });
 
 // ---------- Bannière « Succès débloqué » pendant le jeu ----------
-const { notify: achNotify } = require('./achnotify');
+const achnotifyMod = require('./achnotify');
+// Style de la bannière : choisi dans les Réglages, ou « auto » = celui de la console choisie pour l'accueil.
+const ACH_AUTO = { ps5: 'ps5', ps4: 'ps4', vita: 'ps4', psp: 'ps4', xbox: 'xbox' };
+function achStyle(cfg = loadConfig()) {
+  const st = cfg.achStyle || 'auto';
+  if (st !== 'auto') return achnotifyMod.STYLES[st] ? st : 'lumen';
+  return ACH_AUTO[(cfg.home || {}).layout] || 'lumen';
+}
+// Bannière + son du style (joué par la fenêtre de Lumen quand la bannière apparaît).
+function achNotify(item) {
+  const cfg = loadConfig();
+  const style = item.style || achStyle(cfg);
+  const sound = item.kind !== 'capture' && cfg.achSound !== false && !cfg.muted;
+  achnotifyMod.notify({ ...item, style, onShow: sound ? () => { if (win && !win.isDestroyed()) win.webContents.send('ach:sound', style); } : null });
+}
+// Succès débloqué : capture d'écran du jeu à ce moment-là (avant que la bannière n'apparaisse), puis bannière avec la capture.
+// Plusieurs succès d'un coup : une seule capture, réutilisée.
+let lastAchShot = { at: 0, thumb: null };
+async function achievementUnlocked(item, gamePath = '') {
+  const cfg = loadConfig();
+  let shot = null;
+  if (cfg.achCapture !== false) {
+    if (Date.now() - lastAchShot.at < 4000) shot = lastAchShot.thumb;
+    else {
+      try {
+        const r = await capture.take(item.game || 'Jeu');
+        shot = r.thumb;
+        lastAchShot = { at: Date.now(), thumb: shot };
+        if (win && !win.isDestroyed()) win.webContents.send('capture:taken', { path: gamePath, file: r.file });
+      } catch { /* capture refusée (Mac : autorisation d'enregistrement de l'écran) */ }
+    }
+  }
+  achNotify({ ...item, shot });
+}
 const achNotifyOn = () => loadConfig().achNotify !== false;
 const webIcon = (u) => (u && u.startsWith('web-cover:') ? u.slice(10) : null);
 const achSeen = new Set(); // succès déjà annoncés
@@ -746,7 +782,7 @@ async function startSteamAchWatch() {
   const timers = new Map();
   try {
     fs.watch(statsDir, (_ev, file) => {
-      const m = /^UserGameStats_d+_(d+).bin$/.exec(String(file || ''));
+      const m = /^UserGameStats_\d+_(\d+)\.bin$/.exec(String(file || ''));
       if (!m || !achNotifyOn()) return;
       const appid = Number(m[1]);
       clearTimeout(timers.get(appid));
@@ -758,7 +794,7 @@ async function startSteamAchWatch() {
         const l = pcLaunchers.get('steam:' + appid);
         for (const a of fresh.sort((x, y) => x.time - y.time)) {
           achSeen.add('s' + appid + a.id);
-          achNotify({ game: (l && l.name) || 'Steam', name: a.name, desc: a.desc, icon: webIcon(a.icon), source: 'Steam', accent: loadConfig().accent });
+          await achievementUnlocked({ game: (l && l.name) || 'Steam', name: a.name, desc: a.desc, icon: webIcon(a.icon), source: 'Steam', accent: loadConfig().accent }, 'steam:' + appid);
         }
         if (win && !win.isDestroyed()) win.webContents.send('achievements:changed');
       }, 1500));
@@ -780,7 +816,7 @@ function startRaWatch(gameName) {
         const key = 'r' + a.AchievementID;
         if (achSeen.has(key) || raDate(a.Date) < since) continue;
         achSeen.add(key);
-        achNotify({ game: a.GameTitle || gameName, name: a.Title, desc: a.Description, icon: a.BadgeURL ? RA_MEDIA + a.BadgeURL : null, source: 'RetroAchievements', accent: loadConfig().accent });
+        await achievementUnlocked({ game: a.GameTitle || gameName, name: a.Title, desc: a.Description, icon: a.BadgeURL ? RA_MEDIA + a.BadgeURL : null, source: 'RetroAchievements', accent: loadConfig().accent }, currentGame ? currentGame.path : '');
         if (win && !win.isDestroyed()) win.webContents.send('achievements:changed');
       }
     } catch { /* hors ligne */ }
@@ -788,7 +824,14 @@ function startRaWatch(gameName) {
 }
 function stopRaWatch() { if (raWatch) clearInterval(raWatch); raWatch = null; }
 // Aperçu depuis les Réglages.
-ipcMain.handle('achnotify:test', () => { achNotify({ game: 'Lumen', name: 'Premier pas', desc: 'Voici à quoi ressemble la bannière pendant un jeu.', icon: null, source: 'Test', accent: loadConfig().accent }); return true; });
+ipcMain.handle('achnotify:styles', () => achnotifyMod.styleList());
+ipcMain.handle('achnotify:test', async () => {
+  // Exemple : la capture est montrée dans la bannière mais pas enregistrée.
+  let shot = null;
+  if (loadConfig().achCapture !== false) { try { shot = await capture.thumb(); } catch { /* capture refusée */ } }
+  achNotify({ game: 'Lumen', name: 'Premier pas', desc: 'Voici à quoi ressemble la bannière pendant un jeu.', icon: null, source: 'Test', accent: loadConfig().accent, shot });
+  return true;
+});
 
 // ---------- Captures d'écran en jeu ----------
 // Le rendu « arme » la capture au lancement d'un jeu (nom du jeu) ; Ctrl+Maj+S capture tant qu'elle est armée.

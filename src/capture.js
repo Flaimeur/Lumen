@@ -11,18 +11,31 @@ const folderName = (name) => String(name || 'Jeu').replace(/[<>:"/\\|?*\x00-\x1f
 const gameDir = (name) => path.join(root(), folderName(name));
 const pad = (n) => String(n).padStart(2, '0');
 
-async function take(gameName) {
+// Image de l'écran principal (pleine taille, ou réduite à `width` pixels de large).
+async function grab(width) {
   const d = screen.getPrimaryDisplay();
-  const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
+  const full = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
+  const size = width ? { width, height: Math.round(width * full.height / full.width) } : full;
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
   const src = sources.find((s) => String(s.display_id) === String(d.id)) || sources[0];
   if (!src || src.thumbnail.isEmpty()) throw new Error('Écran impossible à capturer.');
+  return src;
+}
+
+// Aperçu seulement (rien n'est enregistré) : pour l'exemple de bannière des Réglages.
+async function thumb() {
+  return 'data:image/jpeg;base64,' + (await grab(240)).thumbnail.toJPEG(80).toString('base64');
+}
+
+async function take(gameName) {
+  const src = await grab();
   const now = new Date();
   const dir = gameDir(gameName);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}.jpg`);
   fs.writeFileSync(file, src.thumbnail.toJPEG(92));
-  return { file, thumb: src.thumbnail.resize({ width: 200 }).toDataURL() };
+  // Miniature en JPEG (bien plus légère qu'un PNG) : elle voyage dans la page de la bannière.
+  return { file, thumb: 'data:image/jpeg;base64,' + src.thumbnail.resize({ width: 240 }).toJPEG(80).toString('base64') };
 }
 
 // Captures d'un jeu, les plus récentes d'abord.
@@ -48,4 +61,4 @@ function listAll(limit = 40) {
   return out.sort((a, b) => b.time - a.time).slice(0, limit);
 }
 
-module.exports = { take, list, listAll, gameDir, root };
+module.exports = { take, thumb, list, listAll, gameDir, root };

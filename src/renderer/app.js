@@ -223,6 +223,7 @@
   // ---------- Sons d'interface depuis un dossier (ex. Documents\Lumen\Sons iiSU) ----------
   // Action Lumen → noms de fichiers reconnus (sans extension, en minuscules), du plus précis au plus général.
   const UI_SOUND_NAMES = {
+    achievement: ['achievement', 'trophy', 'trophee', 'succes'],
     move: ['move', 'navigation'],
     letter: ['letter', 'navigation'],
     select: ['select', 'open'],
@@ -303,6 +304,39 @@
     if (announce) toast(on ? 'Mode soirée : écran adouci, sons plus bas' : 'Mode soirée terminé');
   }
   setInterval(() => applyEvening(true), 30000);
+
+  // Son de succès débloqué, joué quand la bannière apparaît par-dessus le jeu. Sons originaux, dans l'esprit de chaque style ;
+  // un fichier « achievement » dans le dossier des sons d'interface le remplace.
+  function achSound(style) {
+    if (!S.cfg || S.cfg.achSound === false || S.cfg.muted) return;
+    try {
+      ensureAudio();
+      if (audio.state === 'suspended') audio.resume();
+      master.gain.value = 0.9 * vol();
+      if (playSample('achievement')) return;
+      switch (style) {
+        case 'ps5': // cloche douce sur deux notes
+          tone(1175, 0, 0.9, { gain: 0.06, attack: 0.004 }); tone(1568, 0.11, 1.1, { gain: 0.055, attack: 0.004 }); tone(3136, 0.11, 0.5, { gain: 0.012 });
+          break;
+        case 'ps4': // « pop » court
+          tone(880, 0, 0.12, { gain: 0.06 }); tone(1320, 0.06, 0.22, { gain: 0.05 });
+          break;
+        case 'xbox': // glissé grave vers aigu puis accord
+          tone(330, 0, 0.18, { type: 'triangle', gain: 0.06, to: 660 }); [660, 831, 988].forEach((f) => tone(f, 0.16, 0.5, { gain: 0.035 }));
+          break;
+        case 'xbox360': // trois notes montantes
+          [523, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.28, { type: 'triangle', gain: 0.05 }));
+          break;
+        case 'steam': // pincement bref
+          tone(1046, 0, 0.12, { type: 'triangle', gain: 0.055 }); tone(1397, 0.07, 0.2, { type: 'triangle', gain: 0.045 });
+          break;
+        default: // Lumen : arpège lumineux
+          [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.4, { type: 'triangle', gain: 0.045 }));
+          noise(0.05, 0.4, { gain: 0.02, from: 2000, to: 8000 });
+      }
+    } catch { /* son facultatif */ }
+  }
+  if (api.onAchSound) api.onAchSound((style) => achSound(style));
 
   function sfx(kind) {
     if (!S.cfg || !S.cfg.sounds || S.cfg.muted) return;
@@ -3186,6 +3220,17 @@
       section('Succès');
       row('Bannière pendant le jeu', toggle(c.achNotify !== false), () => { c.achNotify = c.achNotify === false; saveCfg(); rerender(); },
         'Affiche « Succès débloqué » par-dessus le jeu (Steam, RetroAchievements). Marche en plein écran fenêtré / sans bordure.');
+      // Style de la bannière : Lumen, à la façon d'une console, ou « Auto » (celui de la disposition de l'accueil).
+      if (api.achStyles) {
+        const ACH_LABELS = { auto: 'Auto (suit la disposition de l’accueil)', lumen: 'Lumen', ps5: 'Façon PS5', ps4: 'Façon PS4', xbox: 'Façon Xbox', xbox360: 'Façon Xbox 360', steam: 'Façon Steam' };
+        row('Style de la bannière', ACH_LABELS[c.achStyle || 'auto'] || 'Lumen', () => openMenu('Style de la bannière', Object.entries(ACH_LABELS).map(([id, label]) => [label + (id === (c.achStyle || 'auto') ? '  ✓' : ''), async () => {
+          c.achStyle = id; await saveCfg(); rerender(); api.testAchNotify();
+        }])), 'Où et comment le succès apparaît pendant le jeu. Un exemple s’affiche quand tu en choisis un.');
+        row('Son du succès', toggle(c.achSound !== false), () => { c.achSound = c.achSound === false; saveCfg(); rerender(); if (c.achSound) achSound(c.achStyle && c.achStyle !== 'auto' ? c.achStyle : 'lumen'); },
+          'Un petit son au moment où la bannière apparaît, propre à chaque style. Un fichier « achievement » dans ton dossier de sons d’interface le remplace.');
+        row('Capture au moment du succès', toggle(c.achCapture !== false), () => { c.achCapture = c.achCapture === false; saveCfg(); rerender(); },
+          'Prend une capture du jeu quand un succès se débloque (rangée avec tes captures) et la montre dans la bannière.' + (MAC ? ' macOS demande une fois l’autorisation d’enregistrer l’écran.' : ''));
+      }
       row('Voir un exemple', 'Afficher', () => api.testAchNotify());
       if (api.capture) {
         section('Captures d’écran en jeu');
@@ -5219,6 +5264,10 @@
       return;
     }
     S.inGame = true;
+    // Pendant le jeu, la fenêtre de Lumen reste « visible » pour Chromium (lecture de la manette) : on met en pause
+    // ses animations et aperçus vidéo pour laisser le processeur et la carte graphique au jeu.
+    document.body.classList.add('in-game');
+    stopPreview();
     updateMusic();
     Input.paused = true;
     fx.playing();
@@ -5291,6 +5340,7 @@
   function onGameExit(d) {
     stopMapper();
     S.inGame = false;
+    document.body.classList.remove('in-game');
     updateMusic();
     Input.paused = false;
     clearInterval(gameWatch);
