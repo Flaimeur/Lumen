@@ -27,6 +27,8 @@ protocol.registerSchemesAsPrivileged([
 // Mémoire : l'audio de Chromium tourne dans le processus principal au lieu d'un processus à part (environ 30 Mo de moins).
 // « --processus-separes » revient au fonctionnement standard de Chromium.
 const LOW_MEM = !process.argv.includes('--processus-separes');
+// Cache web de Chromium limité à 32 Mo (les images utiles sont déjà gardées par Lumen dans web-covers).
+app.commandLine.appendSwitch('disk-cache-size', String(32 * 1024 * 1024));
 app.commandLine.appendSwitch('disable-features', ['CalculateNativeWinOcclusion', ...(LOW_MEM ? ['AudioServiceOutOfProcess'] : [])].join(','));
 
 const MEDIA_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.mkv', '.mp3', '.ogg', '.opus', '.wav', '.m4a', '.flac']);
@@ -1393,6 +1395,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    // Une fois : réduit les images déjà téléchargées (en arrière-plan, après le démarrage).
+    setTimeout(() => { try { require('./imgshrink').shrinkFolderOnce(path.join(app.getPath('userData'), 'web-covers'), path.join(app.getPath('userData'), 'web-covers.reduit-v1')); } catch { /* facultatif */ } }, 30000);
     // Médias locaux (images, vidéos, sons) servis au rendu sans ouvrir tout le disque au navigateur.
     const coverCache = path.join(app.getPath('userData'), 'romm-covers');
     protocol.handle('lumen-media', async (req) => {
@@ -1411,6 +1415,7 @@ if (!app.requestSingleInstanceLock()) {
             if (!res.ok) return new Response('', { status: 404 });
             fs.mkdirSync(path.dirname(file), { recursive: true });
             fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+            try { require('./imgshrink').shrinkFile(file); } catch { /* image gardée telle quelle */ }
           }
           return net.fetch(pathToFileURL(file).toString());
         } catch { return new Response('', { status: 404 }); }

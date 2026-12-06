@@ -1912,3 +1912,8 @@ body[data-cxt="switch"].cx-chrome #bottombar { border-top: 1px solid rgba(255, 2
 /* ---------- Pendant un jeu : Lumen en pause derrière le jeu ---------- */
 body.in-game *, body.in-game *::before, body.in-game *::after { animation-play-state: paused !important; }
 body.in-game video { visibility: hidden; }
+
+/* ---- Switch : le bloc (titre, rangée, raccourcis) centré verticalement dans l'écran ---- */
+.cx-switch > .cx-info { margin-top: auto; }
+.cx-switch > .cx-rounds { margin: 6vh auto auto; }
+.cx-switch > .cx-status { margin-bottom: 0; }
