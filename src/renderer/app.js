@@ -1282,7 +1282,7 @@
     const tile = h('div', { class: 'tile', '--c': sys ? sys.color : '#475569' });
     tile._collection = collection || null;
     if (g.cover) {
-      const img = h('img', { class: 'art', src: api.mediaUrl(g.cover), loading: 'lazy', alt: '', draggable: 'false' });
+      const img = h('img', { class: 'art', src: api.mediaUrl(g.cover), loading: 'lazy', decoding: 'async', alt: '', draggable: 'false' });
       img.onerror = () => img.replaceWith(fallbackArt(g.name, sys && sys.color, sys && sys.short));
       tile.append(img);
     } else {

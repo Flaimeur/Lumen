@@ -2176,3 +2176,25 @@ body .cx-wiiu .wiiu-bar .cx-sico { color: #2fa8d8; }
 .wii-sd { width: 44px; height: 58px; border-radius: 4px; background: linear-gradient(160deg, #f4fbff, #b9e3f6); box-shadow: inset 0 0 0 2px #7cc8ea, 0 2px 4px rgba(0,0,0,.12); clip-path: polygon(0 0, 70% 0, 100% 18%, 100% 100%, 0 100%); }
 .wii-sd::after { content: ""; position: absolute; }
 .wii-sd.focused { box-shadow: inset 0 0 0 3px #2f8fe0; }
+
+/* =========================================================================
+   Grandes bibliothèques : moins de travail pour le navigateur
+   ========================================================================= */
+/* 1. Les vignettes hors de l'écran ne sont ni dessinées ni mises en page (taille réservée pour le défilement). */
+.grid > .tile { content-visibility: auto; contain-intrinsic-size: auto var(--tile); }
+/* 2. Plus d'assombrissement par filtre sur toutes les vignettes d'une grille (recalculé à chaque déplacement) :
+      seulement dans les rangées (quelques dizaines de vignettes au plus). */
+.grid:has(.focused) .tile:not(.focused) { filter: none; }
+/* 3. Badges sur les vignettes : fond opaque au lieu d'un flou de l'arrière-plan (des centaines de flous sinon). */
+.tile .badge-cloud, .tile .badge-media, .tile .tile-rating { backdrop-filter: none; }
+.tile .badge-cloud, .tile .badge-media { background: rgba(10, 14, 26, 0.78); }
+.tile .tile-rating:not(.is-fav) { background: rgba(0, 0, 0, 0.62); }
+
+/* ---- En jeu : l'écran de lancement s'affiche dans son état final (la pause des animations le laissait invisible) ---- */
+body.in-game .launch-fx:not(.out) { animation: none !important; background: rgba(4, 6, 10, 0.9); }
+body.in-game .lf-bg { animation: none !important; opacity: 1; }
+body.in-game .lf-title, body.in-game .lf-sub, body.in-game .lf-art, body.in-game .lf-ring { animation: none !important; }
+
+/* ---- Grandes grilles : jeux non installés assombris sans filtre (moins coûteux à dessiner) ---- */
+.grid .tile.not-installed img.art { filter: none; opacity: 0.6; }
+.grid .focused.tile.not-installed img.art { opacity: 1; }
