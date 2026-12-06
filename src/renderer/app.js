@@ -1727,7 +1727,8 @@
       if (layout === 'xbox') return h('div', { class: 'cx-status' }, h('div', { class: 'cx-left' }, avatar(), h('b', {}, prof.name || '')), h('div', { class: 'cx-right' }, sIcon('search', 'Recherche', () => openTab('search')), sIcon('settings', 'Paramètres', () => openTab('settings')), padBat(), clockEl()));
       if (layout === 'psp') return h('div', { class: 'cx-status cx-status-psp' }, h('span', {}), h('div', { class: 'cx-right' }, h('span', { class: 'cx-date' }, date), clockEl(), padBat()));
       if (layout === 'vita' || layout === 'wiiu') return h('div', { class: 'cx-status cx-status-slim' }, h('div', { class: 'cx-left' }, avatar()), h('div', { class: 'cx-right' }, padBat(), clockEl()));
-      if (layout === 'n3ds' || layout === 'ds') return h('div', { class: 'cx-status cx-status-ds' }, h('span', { class: 'cx-date' }, date), h('div', { class: 'cx-right' }, clockEl(), padBat()));
+      if (layout === 'ds') return h('div', { class: 'cx-status cx-status-ds' }, h('span', { class: 'ds-user' }, prof.name || 'Joueur'), h('div', { class: 'cx-right' }, h('span', { class: 'cx-date' }, date), clockEl(), padBat()));
+      if (layout === 'n3ds') return h('div', { class: 'cx-status cx-status-ds' }, h('span', { class: 'cx-date' }, date), h('div', { class: 'cx-right' }, clockEl(), padBat()));
       return null;
     };
     // PS5 : le nom du jeu sélectionné s'affiche à droite de sa vignette agrandie.
@@ -1801,11 +1802,31 @@
       return root(statusBar(), info, h('section', { class: 'vita-grid', 'data-fscale': '1.08' }, bubbles, libTile()), cards('cx-cards'));
     }
     if (layout === 'n3ds') {
+      // Comme le menu HOME de la 3DS. Écran du haut (plus large) : barre d'état, l'icône choisie en grand au centre
+      // sur un fond de blocs. Écran du bas : barre d'applets, puis grandes icônes blanches sur 2 rangées (coins verts).
       // L'écran du bas vient d'abord dans la page (la sélection démarre sur les jeux) ; CSS l'affiche en dessous.
+      const big = h('div', { class: 'n3ds-big' });
+      const bigName = h('div', { class: 'n3ds-name' });
+      const show = (art, name) => { big.replaceChildren(art); bigName.textContent = name; };
+      const card = (art, label, sub, act, extra = {}) => focusable(h('div', { class: 'n3ds-card' }, h('div', { class: 'n3ds-art' }, art)), {
+        a: act, x: extra.x, y: extra.y,
+        focus: () => { show(art.cloneNode(true), label); setTitle(label, sub || ''); setHints(extra.game ? 'game' : 'action'); if (extra.bg) setBackground(extra.bg.background || extra.bg.cover, extra.bg.color); },
+      });
+      const cardsEls = list.slice(0, 18).map((g) => {
+        const sys = sysById(g.system) || {};
+        const art = g.cover ? h('img', { src: api.mediaUrl(g.cover), alt: '', loading: 'lazy' }) : fallbackArt(g.name, sys.color, sys.short);
+        const el = card(art, g.name, g.source === 'app' ? 'Application' : sys.name, () => launch(g), { x: g.source === 'app' ? undefined : () => toggleFav(g), y: () => openDetails(g), game: true });
+        el._game = g;
+        return el;
+      });
+      cardsEls.push(card(h('span', { class: 'n3ds-ico' }, cxIco('systems')), 'Bibliothèque', 'Toutes tes consoles', () => openTab('systems')));
+      const applets = h('div', { class: 'n3ds-applets' },
+        sIcon('settings', 'Paramètres', () => openTab('settings')), sIcon('favorites', 'Dossiers', () => openTab('favorites')),
+        sIcon('achievements', 'Succès', () => openTab('achievements')), sIcon('search', 'Recherche', () => openTab('search')),
+        sIcon('stats', 'Stats', () => openTab('stats')), sIcon(...POWER));
       return root(
-        h('div', { class: 'ds-screen ds-bottom n3ds-bottom' }, h('div', { class: 'n3ds-grid', 'data-fscale': '1.06' }, list.map((g) => tileFor(g)), libTile()),
-          h('div', { class: 'n3ds-applets' }, SHORTCUTS.filter(([, , id]) => ['favorites', 'achievements', 'search', 'settings'].includes(id)).map(([ico, label, id]) => sIcon(ico, label, () => openTab(id))))),
-        h('div', { class: 'ds-screen ds-top n3ds-top' }, statusBar(), info, cards('ds-widgets')));
+        h('div', { class: 'ds-screen ds-bottom n3ds-bottom' }, h('div', { class: 'n3ds-panel', 'data-fscale': '1.04' }, cardsEls), applets),
+        h('div', { class: 'ds-screen ds-top n3ds-top' }, statusBar(), h('div', { class: 'n3ds-stage' }, big, bigName)));
     }
     if (layout === 'ds') {
       const now = new Date();
@@ -1822,9 +1843,41 @@
           ...Array.from({ length: lead }, () => h('span', {})),
           ...Array.from({ length: days }, (_, i) => h('span', { class: i + 1 === now.getDate() ? 'today' : '' }, String(i + 1)))));
       const top = h('div', { class: 'ds-screen ds-top ds-top-center' }, statusBar(), h('div', { class: 'ds-face' }, analog, cal));
+      // Écran du bas façon menu DS (DSi / TWiLight) : encadré avec le nom de l'élément choisi, flèche, carrousel
+      // d'icônes carrées (sélection = coins jaunes), barre de défilement. Raccourcis Lumen à la fin du carrousel.
+      const dsName = h('div', { class: 'ds-namebox' }, '');
+      const thumb = h('i', { class: 'ds-thumb' });
+      const items = [];
+      const dsItem = (art, label, sub, act, extra = {}) => {
+        const el = focusable(h('div', { class: 'ds-ico' }, art), {
+          a: act, x: extra.x, y: extra.y,
+          focus: () => {
+            dsName.replaceChildren(h('b', {}, label), sub ? h('span', {}, sub) : null);
+            const i = items.indexOf(el);
+            thumb.style.left = (items.length > 1 ? (i / (items.length - 1)) * 100 : 0) + '%';
+            setTitle(label, sub || ''); setHints(extra.game ? 'game' : 'action');
+            if (extra.bg) setBackground(extra.bg.background || extra.bg.cover, extra.bg.color);
+          },
+        });
+        items.push(el);
+        return el;
+      };
+      list.slice(0, 14).forEach((g) => {
+        const sys = sysById(g.system) || {};
+        const art = g.cover ? h('img', { src: api.mediaUrl(g.cover), alt: '', loading: 'lazy' }) : fallbackArt(g.name, sys.color, sys.short);
+        const el = dsItem(art, g.name, g.source === 'app' ? 'Application' : sys.name, () => launch(g), { x: g.source === 'app' ? undefined : () => toggleFav(g), y: () => openDetails(g), game: true });
+        el._game = g;
+      });
+      dsItem(cxIco('systems'), 'Bibliothèque', 'Toutes tes consoles', () => openTab('systems'));
+      dsItem(cxIco('search'), 'Recherche', '', () => openTab('search'));
+      dsItem(cxIco('settings'), 'Réglages', '', () => openTab('settings'));
+      dsItem(cxIco('power'), 'Éteindre / veille', '', () => openPowerMenu());
       return root(
-        h('div', { class: 'ds-screen ds-bottom ds-menu' }, list.slice(0, 8).map((g) => listRow(g, 'cx-li ds-btn')),
-          focusable(h('div', { class: 'cx-li ds-btn' }, h('div', { class: 'cx-li-art xmb-ico' }, cxIco('library')), h('div', { class: 'cx-li-text' }, h('b', {}, 'Bibliothèque'), h('span', {}, 'Toutes tes consoles'))), { a: () => openTab('systems'), focus: () => { setTitle('Bibliothèque', ''); setHints('action'); } })),
+        h('div', { class: 'ds-screen ds-bottom ds-menu' },
+          h('div', { class: 'ds-tabs' }, h('span', {}, '◂ Précédent'), h('span', {}, 'Suivant ▸')),
+          dsName, h('div', { class: 'ds-arrow' }),
+          h('div', { class: 'ds-carousel', 'data-fscale': '1' }, items),
+          h('div', { class: 'ds-scroll' }, h('span', { class: 'ds-sb' }, '◂'), h('div', { class: 'ds-track' }, thumb), h('span', { class: 'ds-sb' }, '▸'))),
         top); // affiché au-dessus (CSS order)
     }
     if (layout === 'wii') {
