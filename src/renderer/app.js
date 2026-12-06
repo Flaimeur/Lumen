@@ -1757,6 +1757,10 @@
       const paintList = () => {
         const i = cats.findIndex((c) => c.id === S.cxCat);
         listEl.style.setProperty('--i', String(i));
+        // Comme sur la PSP : la barre glisse pour garder la catégorie choisie au même endroit ; le fond suit.
+        if (bar) bar.style.setProperty('--ci', String(i));
+        document.body.style.setProperty('--xmb-x', String(i));
+        document.body.style.setProperty('--xmb-y', '0');
         const items = cats[i].make();
         listEl.style.setProperty('--off', '0px');
         items.forEach((it, j) => {
@@ -1779,10 +1783,12 @@
         const k = items.indexOf(el);
         if (k < 0) return;
         listEl.style.setProperty('--off', el.offsetTop + 'px');
+        document.body.style.setProperty('--xmb-y', String(k));
         items.forEach((it, j) => it.classList.toggle('xmb-above', j < k));
       };
       let barEls = [];
-      const bar = h('div', { class: 'xmb-bar' }, barEls = cats.map((c) => focusable(h('div', { class: 'xmb-cat' }, h('span', { class: 'xmb-cat-ico' }, cxIco(c.ico)), h('span', { class: 'xmb-cat-label' }, c.label)), {
+      let bar = null;
+      bar = h('div', { class: 'xmb-bar' }, barEls = cats.map((c) => focusable(h('div', { class: 'xmb-cat' }, h('span', { class: 'xmb-cat-ico' }, cxIco(c.ico)), h('span', { class: 'xmb-cat-label' }, c.label)), {
         a: () => { const f = listEl.querySelector('.f'); if (f) setFocus(f); },
         focus: () => { setTitle(c.label, ''); setHints('action'); if (S.cxCat !== c.id) { S.cxCat = c.id; paintList(); } },
       })));
