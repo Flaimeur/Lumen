@@ -1894,7 +1894,7 @@
       return root(
         h('section', { class: 'wii-grid', 'data-fscale': '1.04' }, cells, h('div', { class: 'wii-arrow', 'aria-hidden': 'true' })),
         h('div', { class: 'wii-bar' },
-          h('div', { class: 'wii-left' }, round('settings', 'Réglages', () => openTab('settings')), h('span', { class: 'wii-sd' }, cxIco('favorites'))),
+          h('div', { class: 'wii-left' }, round('settings', 'Réglages', () => openTab('settings')), focusable(h('span', { class: 'wii-sd', title: 'Dossiers' }), { a: () => openTab('favorites'), focus: () => { setTitle('Dossiers', ''); setHints('action'); } })),
           h('div', { class: 'wii-clock' }, h('b', { 'data-clock': '' }, clockText()), h('span', {}, date)),
           round('search', 'Recherche', () => openTab('search'))));
     }
