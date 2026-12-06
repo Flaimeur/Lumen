@@ -1795,7 +1795,11 @@
       paintList();
       return root(statusBar(), bar, listEl);
     }
-    if (layout === 'vita') return root(statusBar(), info, h('section', { class: 'vita-grid', 'data-fscale': '1.08' }, list.map((g) => tileFor(g, 'vita-bubble')), libTile()), cards('cx-cards'));
+    if (layout === 'vita') {
+      // Comme la Vita : 10 bulles par page au plus (9 jeux / applis + Bibliothèque), le fond suit la bulle choisie.
+      const bubbles = list.slice(0, 9).map((g, i) => { const t = tileFor(g, 'vita-bubble'); const f = t._act.focus; t._act.focus = () => { if (f) f(); document.body.style.setProperty('--vita-i', String(i)); }; return t; });
+      return root(statusBar(), info, h('section', { class: 'vita-grid', 'data-fscale': '1.08' }, bubbles, libTile()), cards('cx-cards'));
+    }
     if (layout === 'n3ds') {
       // L'écran du bas vient d'abord dans la page (la sélection démarre sur les jeux) ; CSS l'affiche en dessous.
       return root(
