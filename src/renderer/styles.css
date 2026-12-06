@@ -2130,3 +2130,32 @@ body .cx-wiiu .wiiu-ic.focused { box-shadow: 0 0 0 7px #8fe0f7, 0 0 0 9px #22b8e
 .cx-wiiu .wiiu-empty { background: linear-gradient(#ffffff, #eef1f4); }
 .cx-wiiu .wiiu-grid { padding-left: 0; justify-content: center; }
 body .cx-wiiu .wiiu-bar .cx-sico { color: #2fa8d8; }
+
+/* =========================================================================
+   DS / 3DS : écrans aussi grands que possible (toute la hauteur disponible), contenu à l'échelle
+   ========================================================================= */
+.cx-ds, .cx-n3ds { gap: 1.6vh; padding: 1.2vh 0; }
+/* DS : deux écrans 4:3 identiques. Hauteur d'un écran = moitié de la place (moins les aides en bas). */
+.cx-ds .ds-screen { --sw: min(calc((100vh - 120px) / 2 * 4 / 3), 92vw); }
+.cx-ds .cx-status-ds { font-size: calc(var(--sw) * 0.022); padding: calc(var(--sw) * 0.008) calc(var(--sw) * 0.02); }
+.cx-ds .ds-cal-head { font-size: calc(var(--sw) * 0.026); }
+.cx-ds .ds-cal-grid { font-size: calc(var(--sw) * 0.021); gap: calc(var(--sw) * 0.004); }
+.cx-ds .ds-tabs { font-size: calc(var(--sw) * 0.018); }
+.cx-ds .ds-namebox b { font-size: calc(var(--sw) * 0.034); }
+.cx-ds .ds-namebox span { font-size: calc(var(--sw) * 0.022); }
+.cx-ds .ds-arrow { border-left-width: calc(var(--sw) * 0.015); border-right-width: calc(var(--sw) * 0.015); border-top-width: calc(var(--sw) * 0.017); }
+.cx-ds .ds-ico { width: calc(var(--sw) * 0.15); }
+.cx-ds .ds-carousel { gap: calc(var(--sw) * 0.025); }
+.cx-ds .ds-sb { width: calc(var(--sw) * 0.028); height: calc(var(--sw) * 0.028); font-size: calc(var(--sw) * 0.018); }
+.cx-ds .ds-track { height: calc(var(--sw) * 0.013); }
+.cx-ds .ds-thumb { width: calc(var(--sw) * 0.045); height: calc(var(--sw) * 0.024); margin-left: calc(var(--sw) * -0.0225); top: calc(var(--sw) * -0.0055); }
+/* 3DS : écran du haut 5:3, du bas 4:3, même hauteur. */
+.cx-n3ds .ds-screen { --sh: min(calc((100vh - 120px) / 2), calc(92vw * 3 / 5)); }
+.cx-n3ds .cx-status-ds { font-size: calc(var(--sh) * 0.04); padding: calc(var(--sh) * 0.012) calc(var(--sh) * 0.03); }
+.cx-n3ds .n3ds-name { font-size: calc(var(--sh) * 0.05); }
+.cx-n3ds .n3ds-applets .cx-sico { width: calc(var(--sh) * 0.11); height: calc(var(--sh) * 0.11); }
+.cx-n3ds .n3ds-applets .cx-sico .ico, .cx-n3ds .n3ds-applets .cx-sico svg { width: 60%; height: 60%; }
+.cx-n3ds .n3ds-art .n3ds-ico .ico, .cx-n3ds .n3ds-art .n3ds-ico svg { width: calc(var(--sh) * 0.12); height: calc(var(--sh) * 0.12); }
+.cx-n3ds .ds-bottom { margin-top: 0; }
+.cx-n3ds .n3ds-panel { min-height: 0; align-items: stretch; grid-auto-columns: calc((var(--sh) * 0.72 - var(--sh) * 0.06) / 2); }
+.cx-n3ds .n3ds-card { height: auto; width: 100%; aspect-ratio: 1; align-self: center; }
