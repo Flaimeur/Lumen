@@ -2163,3 +2163,10 @@ body .cx-wiiu .wiiu-bar .cx-sico { color: #2fa8d8; }
 .cx-ds .ds-cal-grid > .ds-cal-dow:nth-child(6), .cx-ds .ds-cal-grid > .ds-cal-dow:nth-child(7) { color: #ffffff; }
 .cx-ds .ds-cal-grid > .today { color: #ffffff; }
 .cx-ds .ds-cal-grid > span.today { color: #ffffff; }
+/* Icône « Éteindre » (glyphe) à la même taille que les autres icônes de raccourci */
+.cx-sico .gi { width: 22px; height: 22px; margin: 0; }
+.cx-n3ds .n3ds-applets .cx-sico .gi { width: 60%; height: 60%; }
+.wiiu-bar .cx-sico .gi { width: 34px; height: 34px; }
+.cx-fnbar .cx-sico .gi, .ds-ico .gi { width: 46%; height: 46%; }
+.cx-round-ico .gi { width: 28px; height: 28px; }
+.cx-n3ds .n3ds-applets .cx-sico svg, .cx-n3ds .n3ds-applets .cx-sico .ico, .cx-n3ds .n3ds-applets .cx-sico .gi { width: calc(var(--sh) * 0.065); height: calc(var(--sh) * 0.065); }
