@@ -2072,3 +2072,31 @@ body.cx-light .cx-n3ds .ds-top {
   background-size: calc(var(--sh) * 0.3) calc(var(--sh) * 0.28);
   background-position: center center;
 }
+
+/* =========================================================================
+   Wii d'après le menu de la console : chaînes larges, page suivante aperçue,
+   barre du bas à courbe bleue avec l'heure dans le creux
+   ========================================================================= */
+body[data-cxt="wii"] #bg { background: repeating-linear-gradient(0deg, #f2f3f5 0 2px, #e8eaed 2px 3px); }
+.cx-wii { --chw: 21.5vw; }
+.cx-wii .wii-grid { position: relative; flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, var(--chw)) var(--chw); grid-template-rows: repeat(3, calc(var(--chw) / 1.85)); gap: 2.2vh 1.1vw; padding: 5vh 0 0 7vw; overflow: hidden; align-content: start; }
+.cx-wii .wii-grid > .wii-ch { height: 100%; border-radius: 14px; box-shadow: 0 0 0 3px #ffffff, 0 0 0 4.5px #c9ced5, 0 3px 8px rgba(0,0,0,.08); }
+.cx-wii .wii-grid > .tile.wii-ch img.art { object-fit: cover; }
+.cx-wii .wii-empty { background: linear-gradient(#fbfbfc, #e9ebee); }
+.cx-wii .wii-peek { opacity: .9; }
+.wii-arrow { position: absolute; right: 2.2vw; top: calc(5vh + 1.5 * (var(--chw) / 1.85) + 2.2vh); translate: 0 -50%; width: 0; height: 0;
+  border-top: 30px solid transparent; border-bottom: 30px solid transparent; border-left: 34px solid #2f8fe0; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff); }
+.cx-wii .wii-bar { position: relative; height: 26vh; margin: 2vh 0 0; padding: 0 5vw; border-radius: 0; box-shadow: none; display: flex; align-items: flex-end; justify-content: space-between;
+  background: no-repeat top center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eef0f2'/%3E%3Cstop offset='1' stop-color='%23c9cdd2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 20 L180 20 C260 20 300 105 400 105 L600 105 C700 105 740 20 820 20 L1000 20 L1000 300 L0 300 Z' fill='url(%23g)'/%3E%3Cpath d='M0 20 L180 20 C260 20 300 105 400 105 L600 105 C700 105 740 20 820 20 L1000 20' fill='none' stroke='%2334b4ec' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+.cx-wii .wii-left { display: flex; align-items: center; gap: 2vw; padding-bottom: 5vh; }
+.cx-wii .wii-bar > .cx-round { margin-bottom: 5vh; }
+.cx-wii .wii-bar .cx-round { width: clamp(86px, 7.5vw, 130px); height: clamp(86px, 7.5vw, 130px); background: radial-gradient(circle at 50% 35%, #ffffff, #e6e9ec); box-shadow: 0 0 0 5px #34b4ec, 0 0 0 9px #e3e6e9, 0 4px 10px rgba(0,0,0,.15); color: #9aa1aa; }
+.cx-wii .wii-bar .cx-round-ico .ico, .cx-wii .wii-bar .cx-round-ico svg { width: 40%; height: 40%; }
+.wii-sd { display: grid; place-items: center; width: 46px; height: 58px; border-radius: 6px; background: linear-gradient(#e8f6fd, #b9e3f6); box-shadow: inset 0 0 0 2px #7cc8ea; color: #2f8fe0; }
+.wii-sd .ico, .wii-sd svg { width: 22px; height: 22px; }
+.cx-wii .wii-clock { position: absolute; left: 50%; top: 0; translate: -50% 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 0; }
+.cx-wii .wii-clock b { font-size: clamp(54px, 6vw, 110px); font-weight: 300; color: #a3a9b1; letter-spacing: .08em; line-height: 1; font-variant-numeric: tabular-nums; margin-top: -1.5vh; }
+.cx-wii .wii-clock span { margin-top: 4.5vh; font-size: clamp(26px, 2.6vw, 46px); font-weight: 700; color: #8a9099; text-transform: capitalize; }
+.cx-wii { --chw: 19.6vw; }
+.cx-wii .wii-grid { padding-left: 8vw; }
+.cx-wii .wii-bar .cx-round-ico { width: 100%; height: 100%; }

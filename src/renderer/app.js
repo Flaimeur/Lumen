@@ -1886,11 +1886,16 @@
       const nW = Math.min(3, widgetIds.length);
       const chGames = list.slice(0, 11 - nW).map((g) => tileFor(g, 'wii-ch'));
       const empty = Array.from({ length: Math.max(0, 11 - nW - chGames.length) }, () => h('div', { class: 'wii-ch wii-empty', 'aria-hidden': 'true' }));
+      // 12 chaînes rangée par rangée, puis à droite de chaque rangée le début de la page suivante (aperçu) et la flèche.
+      const chans = [...chGames, ...widgetIds.slice(0, nW).map((w) => ch(widgetCard(w))), ...empty, ch(libTile())];
+      const cells = [];
+      for (let r = 0; r < 3; r++) { cells.push(...chans.slice(r * 4, r * 4 + 4), h('div', { class: 'wii-ch wii-empty wii-peek', 'aria-hidden': 'true' })); }
+      const date = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' });
       return root(
-        h('section', { class: 'wii-grid', 'data-fscale': '1.04' }, chGames, ...widgetIds.slice(0, nW).map((w) => ch(widgetCard(w))), ...empty, ch(libTile())),
+        h('section', { class: 'wii-grid', 'data-fscale': '1.04' }, cells, h('div', { class: 'wii-arrow', 'aria-hidden': 'true' })),
         h('div', { class: 'wii-bar' },
-          round('settings', 'Réglages', () => openTab('settings')),
-          h('div', { class: 'wii-clock' }, h('b', { 'data-clock': '' }, clockText()), h('span', {}, new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' }))),
+          h('div', { class: 'wii-left' }, round('settings', 'Réglages', () => openTab('settings')), h('span', { class: 'wii-sd' }, cxIco('favorites'))),
+          h('div', { class: 'wii-clock' }, h('b', { 'data-clock': '' }, clockText()), h('span', {}, date)),
           round('search', 'Recherche', () => openTab('search'))));
     }
     if (layout === 'wiiu') return root(statusBar(), info, h('section', { class: 'wiiu-panel', 'data-fscale': '1.06' }, list.map((g) => tileFor(g)), libTile()), rounds(), cards('cx-cards'));
