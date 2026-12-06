@@ -37,6 +37,22 @@ const MOD = P.IS_MAC ? 'Control' : 'CommandOrControl';
 const QUIT_SHORTCUT = `${MOD}+Shift+Q`;
 const MENU_SHORTCUT = `${MOD}+Shift+M`;
 const ingame = require('./ingame');
+// Statut Discord (« Rich Presence ») : le jeu lancé par Lumen s'affiche sur le profil Discord.
+const discordRpc = require('./discordrpc');
+let discordOn = null;
+function discordSet(game, consoleName) {
+  const c = loadConfig().discord || {};
+  if (!c.presence || !c.clientId || !game || game.source === 'app') return;
+  const img = /^web-cover:https:\/\//.test(String(game.cover || '')) ? String(game.cover).slice(10) : undefined;
+  discordRpc.setActivity(c.clientId, { details: game.name, state: consoleName ? consoleName + ' · via Lumen' : 'via Lumen', startedAt: Date.now(), image: img })
+    .then((ok) => { if (ok) discordOn = { path: game.path }; }).catch(() => {});
+}
+function discordClear() {
+  if (!discordOn) return;
+  discordOn = null;
+  const c = loadConfig().discord || {};
+  if (c.clientId) discordRpc.setActivity(c.clientId, null).catch(() => {});
+}
 let win = null;
 let currentGame = null; // { child, path }
 
@@ -450,6 +466,7 @@ ipcMain.handle('saves:open', () => { const d = (loadConfig().cloudSaves || {}).d
 
 function onGameEnded(gamePath, code, started) {
   currentGame = null;
+  discordClear();
   setTimeout(() => backupSaves('après une partie'), 3000);
   stopRaWatch();
   globalShortcut.unregister(QUIT_SHORTCUT);
@@ -1132,6 +1149,13 @@ ipcMain.handle('update:notes', () => {
   } catch { return null; }
 });
 app.whenReady().then(setupUpdater);
+// Retour dans Lumen sans partie suivie (jeu PC lancé par son launcher) : le statut Discord s'efface.
+app.on('browser-window-focus', () => { if (discordOn && !currentGame) setTimeout(() => { if (!currentGame) discordClear(); }, 1500); });
+ipcMain.handle('discord:test', async (_e, id) => {
+  const ok = await discordRpc.setActivity(String(id || ''), { details: 'Lumen', state: 'Test du statut Discord', startedAt: Date.now() });
+  if (ok) setTimeout(() => discordRpc.setActivity(String(id || ''), null).catch(() => {}), 15000);
+  return ok;
+});
 ipcMain.handle('update:state', () => ({ ...updateState, current: app.getVersion(), packaged: app.isPackaged }));
 ipcMain.handle('update:check', async () => {
   if (!app.isPackaged) return { ...updateState, status: 'dev' };
@@ -1323,6 +1347,7 @@ ipcMain.handle('game:launch', async (_e, game) => {
     const l = pcLaunchers.get(game.path);
     if (!l) return { ok: false, error: 'Jeu PC introuvable : il a peut-être été désinstallé.' };
     try {
+      discordSet(game, (STORES[game.path.split(':')[0]] || {}).name || 'PC');
       if (l.uri) await shell.openExternal(l.uri);
       else if (P.IS_MAC && /\.app$/i.test(l.exe)) spawn('/usr/bin/open', ['-a', l.exe, ...(l.args && l.args.length ? ['--args', ...l.args] : [])], { detached: true, stdio: 'ignore' }).unref();
       else spawn(l.exe, l.args || [], { cwd: l.cwd, detached: true, stdio: 'ignore' }).unref();
@@ -1374,6 +1399,7 @@ ipcMain.handle('game:launch', async (_e, game) => {
     });
     child.once('spawn', () => {
       currentGame = { child, path: game.path };
+      discordSet(game, sys.name);
       if (!sys.pc) startRaWatch(path.parse(game.path).name);
       globalShortcut.register(QUIT_SHORTCUT, quitCurrentGame);
       if (warn) { resolve({ ok: true, warn }); warn = null; }

@@ -81,6 +81,20 @@ async function lueur() {
   };
 }
 
+// Discord : ouvert via son lanceur (Update.exe --processStart), ce qui le met aussi au premier plan.
+async function discord() {
+  const base = process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA || '', 'Discord') : '';
+  const exe = base && exists(path.join(base, 'Update.exe')) ? path.join(base, 'Update.exe') : '';
+  if (!exe) return null;
+  const running = await runningPath('Discord');
+  return {
+    id: 'discord', name: 'Discord', exe, running: !!running, color: '#5865f2',
+    status: running ? 'Ouvert' : 'Fermé',
+    actions: [{ id: 'open', label: running ? 'Afficher' : 'Ouvrir', args: ['--processStart', 'Discord.exe'], icon: '▶' }],
+    open: [],
+  };
+}
+
 // Applis qui se déclarent avec lumen-widget.json.
 function manifests() {
   const out = [];
@@ -105,6 +119,7 @@ async function list(force) {
   if (cache && !force && Date.now() - cache.at < 15000) return cache.list;
   const items = [];
   try { const l = await lueur(); if (l) items.push(l); } catch { /* Lueur absent */ }
+  try { const d = await discord(); if (d) items.push(d); } catch { /* Discord absent */ }
   for (const m of manifests()) if (!items.some((x) => x.id === m.id)) items.push(m);
   cache = { at: Date.now(), list: items };
   return items;

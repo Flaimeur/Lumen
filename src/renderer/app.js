@@ -3205,7 +3205,7 @@
     ['sound', 'Son et musique', 'Volume, musique, sons'],
     ['controls', 'Manettes', 'PS4, PS5, Xbox, Switch'],
     ['emus', 'Émulateurs', 'Chemins et commandes'],
-    ['accounts', 'Comptes', 'RomM, RetroAchievements'],
+    ['accounts', 'Comptes', 'Discord, RomM, RetroAchievements'],
     ['apps', 'Applications', 'Programmes hors jeux'],
     ['display', 'Affichage', 'Plein écran, couleur, tri'],
     ['about', 'Lumen', 'Aide et sortie'],
@@ -3329,6 +3329,28 @@
         row('Manette : Select + R1', toggle(c.capturePad !== false), () => { c.capturePad = c.capturePad === false; saveCfg(); rerender(); }, 'Même chose à la manette (Share + R1 sur PlayStation, Vue + RB sur Xbox).');
         row('Dossier des captures', 'Ouvrir', () => api.capture.open(''), 'Images › Lumen › un dossier par jeu. Elles apparaissent aussi dans la fiche de chaque jeu.');
       }
+    }
+    {
+      // Discord : ouvrir l'appli (aussi depuis le menu Tab et le menu en jeu) et statut « joue à … ».
+      const dc = c.discord || (c.discord = { presence: false, clientId: '' });
+      const hasDiscord = (S.companions || []).some((x) => x.id === 'discord');
+      cat('accounts');
+      section('Discord');
+      if (hasDiscord) row('Ouvrir Discord', '', () => { api.companions.run('discord', 'open'); toast('Ouverture de Discord…'); }, 'Aussi dans le menu (Tab) et dans le menu en jeu : Discord passe devant le jeu.');
+      else row('Discord', 'Non trouvé', null, 'Installe l’appli Discord pour l’ouvrir depuis Lumen.');
+      row('Statut « Joue à … »', toggle(!!dc.presence), () => { dc.presence = !dc.presence; saveCfg(); rerender(); },
+        'Tes amis voient le jeu lancé depuis Lumen (même un jeu d’émulateur), la console et le temps de jeu. Discord doit être ouvert.');
+      row('Identifiant d’application Discord', dc.clientId ? dc.clientId : 'Non défini', async () => {
+        const v = await openPrompt({ title: 'Identifiant d’application Discord', value: dc.clientId || '',
+          help: 'Sur discord.com/developers/applications : New Application (nom affiché, ex. « Lumen »), puis copie l’« Application ID ». Aucun mot de passe ni jeton.' });
+        if (v === null) return;
+        if (v.trim() && !/^\d{15,22}$/.test(v.trim())) { toast('Identifiant non reconnu (que des chiffres)', 'error'); return; }
+        dc.clientId = v.trim(); await saveCfg(); rerender();
+      }, 'Le nom de cette application Discord s’affiche dans ton statut (« Joue à Lumen »).');
+      if (dc.clientId && api.discordTest) row('Tester le statut', '', async () => {
+        const ok = await api.discordTest(dc.clientId);
+        toast(ok ? 'Statut envoyé : regarde ton profil Discord (15 s)' : 'Discord ne répond pas : ouvre Discord puis réessaie', ok ? 'info' : 'error');
+      });
     }
     if (api.ra) {
       const ra = c.retroachievements || (c.retroachievements = { username: '' });
@@ -3989,6 +4011,7 @@
     bar.push(['🎲', 'Hasard', run(() => openRoll(sysId || undefined))]);
     if (S.route.view !== 'stats') bar.push(['📊', 'Stats', run(() => go({ view: 'stats' }))]);
     if (S.route.view !== 'backlog') bar.push(['📋', 'À finir', run(() => go({ view: 'backlog' }))]);
+    if ((S.companions || []).some((c) => c.id === 'discord')) bar.push(['💬', 'Discord', run(() => { api.companions.run('discord', 'open'); toast('Ouverture de Discord…'); })]);
     bar.push([S.cfg.muted ? '🔇' : '🔊', S.cfg.muted ? 'Son coupé' : 'Son', run(toggleMute)]);
     bar.push(['⛶', 'Écran', run(() => api.toggleFullscreen())]);
     bar.push(['⚙', 'Réglages', run(() => openTab('settings'))]);
@@ -5236,6 +5259,7 @@
     return [
       { id: 'resume', label: 'Reprendre', icon: '▶' },
       api.capture ? { id: 'capture', label: 'Capture d’écran', icon: '📸' } : null,
+      (S.companions || []).some((c) => c.id === 'discord') ? { id: 'discord', label: 'Discord', icon: '💬' } : null,
       { id: 'quit', label: 'Quitter le jeu', icon: '⏻', danger: true },
     ].filter(Boolean);
   }
@@ -5269,6 +5293,7 @@
     igClose();
     if (it.id === 'capture') { await wait(350); api.capture.take(); }
     if (it.id === 'quit') api.quitGame && api.quitGame();
+    if (it.id === 'discord' && api.companions) api.companions.run('discord', 'open');
   }
   // Appelé toutes les 50 ms pendant une partie : fronts montants des boutons.
   function igPoll(pads) {
