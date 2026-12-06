@@ -2159,3 +2159,7 @@ body .cx-wiiu .wiiu-bar .cx-sico { color: #2fa8d8; }
 .cx-n3ds .ds-bottom { margin-top: 0; }
 .cx-n3ds .n3ds-panel { min-height: 0; align-items: stretch; grid-auto-columns: calc((var(--sh) * 0.72 - var(--sh) * 0.06) / 2); }
 .cx-n3ds .n3ds-card { height: auto; width: 100%; aspect-ratio: 1; align-self: center; }
+/* DS : lettres S / D blanches sur leur pastille, jour du jour blanc sur bleu */
+.cx-ds .ds-cal-grid > .ds-cal-dow:nth-child(6), .cx-ds .ds-cal-grid > .ds-cal-dow:nth-child(7) { color: #ffffff; }
+.cx-ds .ds-cal-grid > .today { color: #ffffff; }
+.cx-ds .ds-cal-grid > span.today { color: #ffffff; }
