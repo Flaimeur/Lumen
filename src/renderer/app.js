@@ -1898,7 +1898,30 @@
           h('div', { class: 'wii-clock' }, h('b', { 'data-clock': '' }, clockText()), h('span', {}, date)),
           round('search', 'Recherche', () => openTab('search'))));
     }
-    if (layout === 'wiiu') return root(statusBar(), info, h('section', { class: 'wiiu-panel', 'data-fscale': '1.06' }, list.map((g) => tileFor(g)), libTile()), rounds(), cards('cx-cards'));
+    if (layout === 'wiiu') {
+      // Comme le menu Wii U : avatar carré en haut à gauche, points de page en haut au centre, grille 3 × 5 d'icônes
+      // carrées à cadre blanc (sélection cyan + étiquette), début de la page suivante et grande flèche à droite,
+      // rangée de raccourcis en bas.
+      const tag = h('div', { class: 'wiiu-tag' });
+      const icons = [...list.slice(0, 14).map((g) => {
+        const t = tileFor(g, 'wiiu-ic');
+        const f = t._act.focus;
+        t._act.focus = () => { if (f) f(); tag.textContent = g.name; requestAnimationFrame(() => { tag.style.left = (t.offsetLeft + t.offsetWidth / 2) + 'px'; tag.style.top = (t.offsetTop + t.offsetHeight - 4) + 'px'; tag.classList.add('on'); }); };
+        return t;
+      }), (() => { const l = libTile(); l.classList.add('wiiu-ic'); const f = l._act.focus; l._act.focus = () => { if (f) f(); tag.textContent = 'Bibliothèque'; requestAnimationFrame(() => { tag.style.left = (l.offsetLeft + l.offsetWidth / 2) + 'px'; tag.style.top = (l.offsetTop + l.offsetHeight - 4) + 'px'; tag.classList.add('on'); }); }; return l; })()];
+      const cells = [];
+      while (icons.length < 15) icons.splice(icons.length - 1, 0, h('div', { class: 'wiiu-ic wiiu-empty', 'aria-hidden': 'true' })); // cases vides, Bibliothèque en dernier
+      for (let r = 0; r < 3; r++) cells.push(...icons.slice(r * 5, r * 5 + 5), h('div', { class: 'wiiu-peek', 'aria-hidden': 'true' }));
+      const dots = h('div', { class: 'wiiu-dots' }, ...Array.from({ length: 6 }, (_, i) => h('i', { class: i ? '' : 'on' })));
+      const bar = h('div', { class: 'wiiu-bar' },
+        sIcon('search', 'Recherche', () => openTab('search')), sIcon('favorites', 'Dossiers', () => openTab('favorites')),
+        sIcon('achievements', 'Succès', () => openTab('achievements')), sIcon('stats', 'Stats', () => openTab('stats')),
+        sIcon('systems', 'Consoles', () => openTab('systems')), sIcon('settings', 'Réglages', () => openTab('settings')), sIcon(...POWER));
+      return root(
+        h('section', { class: 'wiiu-grid', 'data-fscale': '1.06' }, cells, tag, h('div', { class: 'wiiu-arrow', 'aria-hidden': 'true' })),
+        bar,
+        h('div', { class: 'wiiu-top' }, avatar(), dots)); // affiché en haut (CSS order), après la grille pour que la sélection démarre sur les jeux
+    }
 
     if (layout === 'ps5') {
       // Jeux : tuile « Accueil » (widgets, comme le Welcome hub), jeux, Bibliothèque.
